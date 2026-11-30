@@ -45,11 +45,24 @@ from marketplace.serializers import (
 from marketplace.services.ghana_card_encryption import (
     encrypt_ghana_card_value,
 )
+from marketplace.models import CompanySellerDetails
 
 
 @api_view(["POST"])
 @permission_classes([AllowAny])
 def register(request):
+    if getattr(settings, "BUYER_REGISTRATION_ENABLED", False):
+        return Response(
+            {
+                "error": (
+                    "Registration requires phone and email "
+                    "verification. Please use the new "
+                    "registration process."
+                )
+            },
+            status=403,
+        )
+
     data = request.data
 
     username = str(data.get("username", "")).strip()
@@ -420,6 +433,72 @@ def upgrade_profile(request):
 
         errors = {}
 
+        # Seller classification
+        seller_type = ""
+        company_name = ""
+        registration_number = ""
+        business_address = ""
+        representative_position = ""
+
+        if requested_role == "seller":
+            seller_type = str(
+                request.data.get("seller_type", "")
+            ).strip().lower()
+
+            if seller_type not in {"individual", "company"}:
+                errors["seller_type"] = (
+                    "Choose Individual Seller or Company Seller."
+                )
+
+            if seller_type == "company":
+                company_name = str(
+                    request.data.get("company_name", "")
+                ).strip()
+
+                registration_number = str(
+                    request.data.get("registration_number", "")
+                ).strip()
+
+                business_address = str(
+                    request.data.get("business_address", "")
+                ).strip()
+
+                representative_position = str(
+                    request.data.get("representative_position", "")
+                ).strip()
+
+                if not company_name:
+                    errors["company_name"] = "Company name is required."
+                elif len(company_name) > 200:
+                    errors["company_name"] = "Company name is too long."
+
+                if not registration_number:
+                    errors["registration_number"] = (
+                        "Business registration number is required."
+                    )
+                elif len(registration_number) > 100:
+                    errors["registration_number"] = (
+                        "Registration number is too long."
+                    )
+
+                if not business_address:
+                    errors["business_address"] = (
+                        "Business address is required."
+                    )
+                elif len(business_address) > 500:
+                    errors["business_address"] = (
+                        "Business address is too long."
+                    )
+
+                if not representative_position:
+                    errors["representative_position"] = (
+                        "Representative's position is required."
+                    )
+                elif len(representative_position) > 100:
+                    errors["representative_position"] = (
+                        "Representative's position is too long."
+                    )
+
         if not display_name:
             errors["display_name"] = "Name is required."
         elif len(display_name) > 150:
@@ -469,6 +548,11 @@ def upgrade_profile(request):
         profile.location = location
         profile.bio = bio
         profile.role = requested_role
+
+        profile.seller_type = (
+            seller_type if requested_role == "seller" else ""
+        )
+
         profile.verification_status = "pending"
         profile.onboarding_completed = True
 
@@ -479,6 +563,7 @@ def upgrade_profile(request):
                 "location",
                 "bio",
                 "role",
+                "seller_type",
                 "verification_status",
                 "onboarding_completed",
                 "updated_at",
@@ -497,6 +582,25 @@ def upgrade_profile(request):
                 "submitted_at": timezone.now(),
             },
         )
+
+                # Save company-specific information for Company Sellers.
+        if requested_role == "seller":
+            if seller_type == "company":
+                CompanySellerDetails.objects.update_or_create(
+                    seller_profile=profile,
+                    defaults={
+                        "company_name": company_name,
+                        "registration_number": registration_number,
+                        "business_address": business_address,
+                        "representative_position": representative_position,
+                    },
+                )
+            else:
+                # Remove outdated company details if a rejected
+                # Company Seller reapplies as an Individual Seller.
+                CompanySellerDetails.objects.filter(
+                    seller_profile=profile,
+                ).delete()
 
     return Response(
         {
@@ -577,4 +681,56 @@ def public_seller_profile(request, username):
             ).data,
             "reviews": reviews_data,
         }
+    )
+
+# =========================
+# Username or Email Login
+# =========================
+
+from rest_framework_simplejwt.serializers import (
+    TokenObtainPairSerializer,
+)
+from rest_framework_simplejwt.views import (
+    TokenObtainPairView,
+)
+
+
+class UsernameOrEmailTokenObtainPairSerializer(
+    TokenObtainPairSerializer
+):
+    def validate(self, attrs):
+        identifier = str(
+            attrs.get(self.username_field, "")
+        ).strip()
+
+        username_exists = User.objects.filter(
+            username=identifier
+        ).exists()
+
+        if "@" in identifier and not username_exists:
+            matching_users = list(
+                User.objects.filter(
+                    email__iexact=identifier,
+                    is_active=True,
+                )
+                .only("username")
+                .order_by("pk")[:2]
+            )
+
+            if len(matching_users) == 1:
+                attrs = {
+                    **attrs,
+                    self.username_field: (
+                        matching_users[0].username
+                    ),
+                }
+
+        return super().validate(attrs)
+
+
+class UsernameOrEmailTokenObtainPairView(
+    TokenObtainPairView
+):
+    serializer_class = (
+        UsernameOrEmailTokenObtainPairSerializer
     )

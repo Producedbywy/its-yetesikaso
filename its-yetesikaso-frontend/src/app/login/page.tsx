@@ -95,7 +95,7 @@ export default function LoginPage() {
                 onChange={(e) =>
                   setUsername(e.target.value)
                 }
-                placeholder="Username"
+                placeholder="Username or email address"
                 required
                 className="w-full rounded-2xl border border-[var(--border)] px-5 py-4 outline-none"
               />

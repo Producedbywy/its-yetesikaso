@@ -9,6 +9,15 @@ export type SellerProfile = {
   username: string
   email: string
   role: AccountRole
+
+  seller_type: "individual" | "company" | ""
+
+  registration_intent:
+    | "buyer"
+    | "seller_individual"
+    | "seller_company"
+    | null
+
   display_name: string
   phone: string
   location: string
@@ -205,6 +214,15 @@ export type SellerApplicationData = {
   bio: string
   ghana_card_name: string
   ghana_card_number: string
+
+  // Seller classification
+  seller_type?: "individual" | "company"
+
+  // Company Seller information
+  company_name?: string
+  registration_number?: string
+  business_address?: string
+  representative_position?: string
 }
 
 export async function upgradeAccount(

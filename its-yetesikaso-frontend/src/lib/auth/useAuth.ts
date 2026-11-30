@@ -1,9 +1,10 @@
+
 "use client"
 
 import { useRouter } from "next/navigation"
 import { useState } from "react"
 
-import { loginUser, registerUser } from "./api"
+import { loginUser } from "./api"
 import { setTokens, clearTokens } from "./tokens"
 import { getMyProfile } from "@/lib/api/seller"
 
@@ -56,8 +57,17 @@ export function useAuth() {
       const profile = await getMyProfile()
       const safeReturnTo = getSafeReturnTo(returnTo)
 
+      const isNewSeller =
+        profile.role === "user" &&
+        (
+          profile.registration_intent === "seller_individual" ||
+          profile.registration_intent === "seller_company"
+        )
+
       if (safeReturnTo) {
         router.push(safeReturnTo)
+      } else if (isNewSeller) {
+        router.push("/seller/onboarding")
       } else if (!profile.onboarding_completed) {
         router.push("/profile")
       } else if (profile.role === "seller") {
@@ -81,32 +91,6 @@ export function useAuth() {
     }
   }
 
-  async function register(
-    username: string,
-    email: string,
-    password: string
-  ) {
-    try {
-      setLoading(true)
-      setError(null)
-
-      return await registerUser(
-        username,
-        email,
-        password
-      )
-    } catch (err: unknown) {
-      const message =
-        err instanceof Error
-          ? err.message
-          : "Registration failed"
-
-      setError(message)
-    } finally {
-      setLoading(false)
-    }
-  }
-
   function logout() {
     clearTokens()
     router.push("/login")
@@ -114,7 +98,6 @@ export function useAuth() {
 
   return {
     login,
-    register,
     logout,
     loading,
     error,

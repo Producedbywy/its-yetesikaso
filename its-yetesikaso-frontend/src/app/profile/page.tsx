@@ -27,7 +27,7 @@ export default function ProfilePage() {
   const [loading, setLoading] = useState(true)
   const [saving, setSaving] = useState(false)
   const [upgrading, setUpgrading] = useState<
-    "seller" | "employer" | null
+    "employer" | null
   >(null)
 
   const [error, setError] = useState<string | null>(null)
@@ -41,7 +41,7 @@ export default function ProfilePage() {
   })
 
   const [applicationRole, setApplicationRole] = useState<
-    "seller" | "employer" | null
+    "employer" | null
   >(null)
 
   const [ghanaCardForm, setGhanaCardForm] = useState({
@@ -160,7 +160,7 @@ export default function ProfilePage() {
   }
 
   async function handleUpgrade(
-    role: "seller" | "employer"
+    role: "employer"
   ) {
     try {
       setUpgrading(role)
@@ -434,14 +434,12 @@ export default function ProfilePage() {
         Sell products and services on the marketplace and manage your listings.
       </p>
 
-      <button
-        type="button"
-        onClick={() => setApplicationRole("seller")}
-        disabled={upgrading !== null}
-        className="mt-5 w-full rounded-xl bg-lime-400 px-5 py-3 font-medium text-black transition hover:bg-lime-300 disabled:cursor-not-allowed disabled:opacity-50"
+      <Link
+        href="/seller/onboarding"
+        className="mt-5 flex w-full items-center justify-center rounded-xl bg-lime-400 px-5 py-3 font-medium text-black transition hover:bg-lime-300"
       >
         {isSeller ? "Resubmit Application" : "Become a Seller"}
-      </button>
+      </Link>
     </div>
   )}
 
@@ -467,8 +465,8 @@ export default function ProfilePage() {
   )}
 </div>
 
-                    {/* GHANA CARD APPLICATION FORM */}
-                    {applicationRole && (
+                    {/* EMPLOYER GHANA CARD APPLICATION FORM */}
+                    {applicationRole === "employer" && (
                       <div className="mt-6 rounded-2xl border border-[var(--border)] bg-[var(--card)] p-6">
                         <h3 className="text-lg font-semibold">
                           Ghana Card Verification
@@ -482,6 +480,7 @@ export default function ProfilePage() {
                         </p>
 
                         <div className="mt-5 space-y-5">
+
                           <div>
                             <label
                               htmlFor="ghana_card_name"
@@ -537,11 +536,11 @@ export default function ProfilePage() {
                               type="button"
                               onClick={() => handleUpgrade(applicationRole)}
                               disabled={
-                                upgrading !== null ||
-                                !ghanaCardForm.ghana_card_name.trim() ||
-                                !ghanaCardForm.ghana_card_number.trim() ||
-                                !form.display_name.trim()
-                              }
+  upgrading !== null ||
+  !ghanaCardForm.ghana_card_name.trim() ||
+  !ghanaCardForm.ghana_card_number.trim() ||
+  !form.display_name.trim()
+}
                               className="rounded-xl bg-lime-400 px-6 py-3 font-medium text-black transition hover:bg-lime-300 disabled:cursor-not-allowed disabled:opacity-50"
                             >
                               {upgrading === applicationRole

@@ -13,6 +13,13 @@ environ.Env.read_env(BASE_DIR / ".env")
 GHANA_CARD_ENCRYPTION_KEY = os.environ.get("GHANA_CARD_ENCRYPTION_KEY")
 
 # =========================
+# ARKESEL SMS
+# =========================
+
+ARKESEL_API_KEY = os.environ.get("ARKESEL_API_KEY")
+ARKESEL_SENDER_ID = os.environ.get("ARKESEL_SENDER_ID", "")
+
+# =========================
 # SECURITY
 # =========================
 
@@ -113,6 +120,12 @@ FRONTEND_URL = os.environ.get(
     "https://yetesikaso.com",
 )
 
+# Seller enquiry notifications
+SELLER_ENQUIRY_NOTIFICATION_EMAIL = os.environ.get(
+    "SELLER_ENQUIRY_NOTIFICATION_EMAIL",
+    "",
+).strip()
+
 PAYSTACK_SECRET_KEY = os.environ.get(
     "PAYSTACK_SECRET_KEY",
     "",
@@ -121,6 +134,17 @@ PAYSTACK_SECRET_KEY = os.environ.get(
 PAYSTACK_PUBLIC_KEY = os.environ.get(
     "PAYSTACK_PUBLIC_KEY",
     "",
+)
+
+# =========================
+# BUYER REGISTRATION
+# =========================
+
+BUYER_REGISTRATION_ENABLED = (
+    os.environ.get(
+        "BUYER_REGISTRATION_ENABLED",
+        "false",
+    ).strip().lower() == "true"
 )
 
 # =========================

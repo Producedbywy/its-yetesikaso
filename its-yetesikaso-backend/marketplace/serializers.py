@@ -9,6 +9,7 @@ from .models import (
     ListingImage,
     ListingReport,
     Review,
+    SellerEnquiry,
     SellerProfile,
 )
 
@@ -67,8 +68,12 @@ class AuthenticatedSellerProfileSerializer(SellerProfileSerializer):
 
     verification_rejection_reason = serializers.SerializerMethodField()
 
+    registration_intent = serializers.SerializerMethodField()
+
     class Meta(SellerProfileSerializer.Meta):
         fields = SellerProfileSerializer.Meta.fields + [
+            "seller_type",
+            "registration_intent",
             "verification_status",
             "verification_rejection_reason",
         ]
@@ -76,10 +81,24 @@ class AuthenticatedSellerProfileSerializer(SellerProfileSerializer):
         read_only_fields = (
             SellerProfileSerializer.Meta.read_only_fields
             + [
+                "seller_type",
+                "registration_intent",
                 "verification_status",
                 "verification_rejection_reason",
             ]
         )
+
+    def get_registration_intent(self, obj):
+        registration = getattr(
+            obj.user,
+            "buyer_registration",
+            None,
+        )
+
+        if registration:
+            return registration.registration_intent
+
+        return None
 
     def get_verification_rejection_reason(self, obj):
         verification = getattr(
@@ -92,7 +111,6 @@ class AuthenticatedSellerProfileSerializer(SellerProfileSerializer):
             return verification.rejection_reason
 
         return ""
-
 
 class PublicSellerProfileSerializer(serializers.ModelSerializer):
     username = serializers.CharField(
@@ -440,3 +458,48 @@ class ApplicationSerializer(serializers.ModelSerializer):
             profile.display_name
             or obj.applicant.username
         )
+
+
+class SellerEnquirySerializer(serializers.Serializer):
+    full_name = serializers.CharField(
+        max_length=150,
+        min_length=2,
+        trim_whitespace=True,
+    )
+
+    email = serializers.EmailField(
+        max_length=254,
+    )
+
+    phone = serializers.CharField(
+        max_length=30,
+        required=False,
+        allow_blank=True,
+        trim_whitespace=True,
+    )
+
+    inquiry_type = serializers.ChoiceField(
+        choices=SellerEnquiry.INQUIRY_CHOICES,
+    )
+
+    message = serializers.CharField(
+        max_length=3000,
+        min_length=10,
+        trim_whitespace=True,
+    )
+
+    # Hidden field used for basic spam detection.
+    website = serializers.CharField(
+        max_length=200,
+        required=False,
+        allow_blank=True,
+        write_only=True,
+    )
+
+    def validate_website(self, value):
+        if value.strip():
+            raise serializers.ValidationError(
+                "Invalid submission."
+            )
+
+        return value

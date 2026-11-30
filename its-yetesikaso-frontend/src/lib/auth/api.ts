@@ -42,45 +42,6 @@ export async function loginUser(
   return data
 }
 
-export async function registerUser(
-  username: string,
-  email: string,
-  password: string
-) {
-  const res = await fetch(
-    `${API_URL}/auth/register/`,
-    {
-      method: "POST",
-      headers: {
-        "Content-Type": "application/json",
-      },
-      body: JSON.stringify({
-        username,
-        email,
-        password,
-      }),
-    }
-  )
-
-  let data: ApiResponse = {}
-
-  try {
-    data = await res.json()
-  } catch {
-    // Keep the default empty response if the server returns no JSON.
-  }
-
-  if (!res.ok) {
-    throw new Error(
-      data.error ||
-        data.detail ||
-        "Registration failed"
-    )
-  }
-
-  return data
-}
-
 export async function requestPasswordReset(
   email: string
 ) {

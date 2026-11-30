@@ -1,5 +1,1 @@
-import RegisterPage from "../page"
-
-export default function SellerRegisterPage() {
-  return <RegisterPage />
-}
+export { default } from "../seller-preview/page"

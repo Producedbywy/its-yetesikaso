@@ -22,6 +22,14 @@ from marketplace.api.views.auth_views import (
     public_seller_profile,
 )
 
+from marketplace.api.views.buyer_registration_views import (
+    start_buyer_registration,
+    verify_buyer_phone,
+    resend_buyer_otp,
+    send_buyer_email_confirmation,
+    confirm_buyer_email,
+)
+
 from marketplace.api.views.message_views import (
     create_conversation,
     conversations,
@@ -50,6 +58,10 @@ from marketplace.api.views.favourite_views import (
 
 from marketplace.api.views.report_views import (
     report_listing,
+)
+
+from marketplace.api.views.seller_enquiry_views import (
+    submit_seller_enquiry,
 )
 
 from marketplace.api.views.block_views import (
@@ -332,6 +344,40 @@ urlpatterns = [
         name="register",
     ),
 
+    # =========================
+    # Buyer Registration
+    # =========================
+
+    path(
+        "auth/buyer-registration/start/",
+        start_buyer_registration,
+        name="buyer-registration-start",
+    ),
+
+    path(
+        "auth/buyer-registration/verify-phone/",
+        verify_buyer_phone,
+        name="buyer-registration-verify-phone",
+    ),
+
+    path(
+        "auth/buyer-registration/resend-code/",
+        resend_buyer_otp,
+        name="buyer-registration-resend-code",
+    ),
+
+    path(
+        "auth/buyer-registration/send-email/",
+        send_buyer_email_confirmation,
+        name="buyer-registration-send-email",
+    ),
+
+    path(
+        "auth/buyer-registration/confirm-email/",
+        confirm_buyer_email,
+        name="buyer-registration-confirm-email",
+    ),
+
     path(
         "auth/password-reset/",
         password_reset_request,
@@ -398,5 +444,15 @@ urlpatterns = [
         "messages/conversations/<int:conversation_id>/messages/",
         conversation_messages,
         name="conversation-messages",
+    ),
+
+    # =========================
+    # Seller Enquiries
+    # =========================
+
+    path(
+        "seller-enquiries/",
+        submit_seller_enquiry,
+        name="submit-seller-enquiry",
     ),
 ]

@@ -22,6 +22,18 @@ class SellerProfile(models.Model):
         default="user",
     )
 
+    SELLER_TYPE_CHOICES = [
+        ("individual", "Individual Seller"),
+        ("company", "Company Seller"),
+    ]
+
+    seller_type = models.CharField(
+        max_length=12,
+        choices=SELLER_TYPE_CHOICES,
+        blank=True,
+        default="",
+    )
+
     VERIFICATION_STATUS_CHOICES = [
         ("not_submitted", "Not submitted"),
         ("pending", "Pending"),
@@ -69,6 +81,123 @@ class SellerProfile(models.Model):
 
     def __str__(self):
         return self.display_name or self.user.username
+
+class CompanySellerDetails(models.Model):
+    seller_profile = models.OneToOneField(
+        SellerProfile,
+        on_delete=models.CASCADE,
+        related_name="company_details",
+    )
+
+    company_name = models.CharField(
+        max_length=200,
+    )
+
+    registration_number = models.CharField(
+        max_length=100,
+    )
+
+    business_address = models.TextField(
+        max_length=500,
+    )
+
+    representative_position = models.CharField(
+        max_length=100,
+    )
+
+    created_at = models.DateTimeField(
+        auto_now_add=True,
+    )
+
+    updated_at = models.DateTimeField(
+        auto_now=True,
+    )
+
+    def __str__(self):
+        return self.company_name
+
+
+class BuyerRegistration(models.Model):
+    REGISTRATION_INTENT_CHOICES = [
+        ("buyer", "Buyer"),
+        ("seller_individual", "Individual Seller"),
+        ("seller_company", "Company Seller"),
+    ]
+
+    registration_intent = models.CharField(
+        max_length=20,
+        choices=REGISTRATION_INTENT_CHOICES,
+        default="buyer",
+    )
+    user = models.OneToOneField(
+        User,
+        on_delete=models.CASCADE,
+        related_name="buyer_registration",
+    )
+
+    phone = models.CharField(
+        max_length=16,
+        unique=True,
+    )
+
+    phone_verified_at = models.DateTimeField(
+        null=True,
+        blank=True,
+    )
+
+    email_verified_at = models.DateTimeField(
+        null=True,
+        blank=True,
+    )
+
+    email_sent_at = models.DateTimeField(
+        null=True,
+        blank=True,
+    )
+
+    email_window_started_at = models.DateTimeField(
+        null=True,
+        blank=True,
+    )
+
+    email_send_count = models.PositiveSmallIntegerField(
+        default=0,
+    )
+
+    otp_sent_at = models.DateTimeField(
+        null=True,
+        blank=True,
+    )
+
+    otp_window_started_at = models.DateTimeField(
+        null=True,
+        blank=True,
+    )
+
+    otp_send_count = models.PositiveSmallIntegerField(
+        default=0,
+    )
+
+    otp_attempts = models.PositiveSmallIntegerField(
+        default=0,
+    )
+
+    terms_accepted_at = models.DateTimeField()
+
+    created_at = models.DateTimeField(
+        auto_now_add=True,
+    )
+
+    updated_at = models.DateTimeField(
+        auto_now=True,
+    )
+
+    class Meta:
+        ordering = ["-created_at"]
+
+    def __str__(self):
+        return f"Buyer registration: {self.user.username}"
+
 
 class GhanaCardVerification(models.Model):
     STATUS_CHOICES = [
@@ -1154,3 +1283,66 @@ class Message(models.Model):
 
     def __str__(self):
         return f"{self.sender.username}: {self.body[:50]}"
+
+class SellerEnquiry(models.Model):
+    INQUIRY_CHOICES = [
+        ("general", "General Support"),
+        ("seller_account", "Seller Account Setup"),
+        ("verification", "Seller Verification"),
+        ("listings", "Listings"),
+        ("logistics", "Logistics & Delivery"),
+        ("partnership", "Partnership Enquiry"),
+    ]
+
+    STATUS_CHOICES = [
+        ("new", "New"),
+        ("in_progress", "In Progress"),
+        ("resolved", "Resolved"),
+    ]
+
+    full_name = models.CharField(
+        max_length=150,
+    )
+
+    email = models.EmailField()
+
+    phone = models.CharField(
+        max_length=30,
+        blank=True,
+    )
+
+    inquiry_type = models.CharField(
+        max_length=30,
+        choices=INQUIRY_CHOICES,
+        default="general",
+    )
+
+    message = models.TextField(
+        max_length=3000,
+    )
+
+    status = models.CharField(
+        max_length=20,
+        choices=STATUS_CHOICES,
+        default="new",
+        db_index=True,
+    )
+
+    notification_sent_at = models.DateTimeField(
+        blank=True,
+        null=True,
+    )
+
+    created_at = models.DateTimeField(
+        auto_now_add=True,
+    )
+
+    updated_at = models.DateTimeField(
+        auto_now=True,
+    )
+
+    class Meta:
+        ordering = ["-created_at"]
+
+    def __str__(self):
+        return f"{self.full_name} - {self.get_inquiry_type_display()}"

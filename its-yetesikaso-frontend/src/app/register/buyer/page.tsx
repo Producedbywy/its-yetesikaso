@@ -1,5 +1,7 @@
-import RegisterPage from "../page"
+import AccountRegistrationFlow from "@/components/registration/account-registration-flow"
 
 export default function BuyerRegisterPage() {
-  return <RegisterPage />
+  return (
+    <AccountRegistrationFlow registrationIntent="buyer" />
+  )
 }

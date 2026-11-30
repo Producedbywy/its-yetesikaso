@@ -1,11 +1,17 @@
 const API_URL = process.env.NEXT_PUBLIC_API_URL
 
+export type RegistrationIntent =
+  | "buyer"
+  | "seller_individual"
+  | "seller_company"
+
 export type BuyerRegistrationDetails = {
   first_name: string
   email: string
   password: string
   phone: string
   terms_accepted: boolean
+  registration_intent?: RegistrationIntent
   website?: string
 }
 
@@ -23,6 +29,7 @@ type PhoneVerificationResponse = MessageResponse & {
 
 type EmailVerificationResponse = MessageResponse & {
   account_activated: boolean
+  registration_intent: RegistrationIntent
 }
 
 function getErrorMessage(data: unknown): string {
@@ -120,11 +127,15 @@ export function resendBuyerCode(
 }
 
 export function sendBuyerConfirmationEmail(
-  email: string
+  email: string,
+  returnTo?: string
 ) {
   return buyerRegistrationRequest<MessageResponse>(
     "send-email",
-    { email }
+    {
+      email,
+      ...(returnTo ? { return_to: returnTo } : {}),
+    }
   )
 }
 

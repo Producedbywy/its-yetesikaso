@@ -7,6 +7,7 @@ from .models import (
     GhanaCardVerification,
     Listing,
     ListingReport,
+    SellerEnquiry,
     SellerProfile,
 )
 from .services.ghana_card_encryption import decrypt_ghana_card_value
@@ -272,3 +273,70 @@ class GhanaCardVerificationAdmin(admin.ModelAdmin):
             obj.seller_profile.save(
                 update_fields=["verification_status", "updated_at"]
             )
+
+
+@admin.register(SellerEnquiry)
+class SellerEnquiryAdmin(admin.ModelAdmin):
+    list_display = (
+        "full_name",
+        "email",
+        "inquiry_type",
+        "status",
+        "email_notified",
+        "created_at",
+    )
+
+    search_fields = (
+        "full_name",
+        "email",
+        "phone",
+        "message",
+    )
+
+    list_filter = (
+        "status",
+        "inquiry_type",
+        "created_at",
+    )
+
+    readonly_fields = (
+        "full_name",
+        "email",
+        "phone",
+        "inquiry_type",
+        "message",
+        "notification_sent_at",
+        "created_at",
+        "updated_at",
+    )
+
+    fields = (
+        "full_name",
+        "email",
+        "phone",
+        "inquiry_type",
+        "message",
+        "status",
+        "notification_sent_at",
+        "created_at",
+        "updated_at",
+    )
+
+    ordering = (
+        "-created_at",
+    )
+
+    list_per_page = 50
+
+    @admin.display(
+        boolean=True,
+        description="Email notified",
+    )
+    def email_notified(self, obj):
+        return obj.notification_sent_at is not None
+
+    def has_add_permission(self, request):
+        return False
+
+    def has_delete_permission(self, request, obj=None):
+        return False
