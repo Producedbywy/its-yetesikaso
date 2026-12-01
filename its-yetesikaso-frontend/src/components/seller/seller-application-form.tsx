@@ -1,6 +1,7 @@
 "use client"
 
 import { useState, type FormEvent } from "react"
+import Link from "next/link"
 
 import {
   upgradeAccount,
@@ -56,6 +57,7 @@ export default function SellerApplicationForm({
   const [submitting, setSubmitting] = useState(false)
   const [error, setError] = useState<string | null>(null)
   const [success, setSuccess] = useState(false)
+  const [acceptedSellerTerms, setAcceptedSellerTerms] = useState(false)
 
   function updateField(
     field: keyof FormData,
@@ -70,7 +72,7 @@ export default function SellerApplicationForm({
   async function handleSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault()
 
-    if (submitting) return
+    if (submitting || !acceptedSellerTerms) return
 
     setSubmitting(true)
     setError(null)
@@ -84,6 +86,8 @@ export default function SellerApplicationForm({
         ghana_card_name: form.ghana_card_name.trim(),
         ghana_card_number: form.ghana_card_number.trim(),
         seller_type: sellerType,
+        seller_terms_accepted: acceptedSellerTerms,
+
 
         ...(sellerType === "company"
           ? {
@@ -391,6 +395,34 @@ export default function SellerApplicationForm({
         </div>
       </div>
 
+
+      <label className="flex cursor-pointer items-start gap-3 rounded-2xl border border-[var(--border)] bg-[var(--background)] p-5">
+        <input
+          type="checkbox"
+          checked={acceptedSellerTerms}
+          onChange={(event) =>
+            setAcceptedSellerTerms(event.target.checked)
+          }
+          required
+          disabled={submitting}
+          className="mt-1 h-4 w-4 accent-lime-500"
+        />
+
+        <span className="text-sm leading-6 text-[var(--muted)]">
+          I confirm that I have read and agree to the{" "}
+          <Link
+            href="/seller-terms"
+            target="_blank"
+            rel="noopener noreferrer"
+            className="font-semibold text-[var(--foreground)] underline"
+          >
+            Yetesikaso Seller Terms and Conditions
+          </Link>.
+        </span>
+      </label>
+
+
+
       {error && (
         <p
           role="alert"
@@ -402,7 +434,7 @@ export default function SellerApplicationForm({
 
       <button
         type="submit"
-        disabled={submitting}
+        disabled={submitting || !acceptedSellerTerms}
         className="w-full rounded-xl bg-lime-400 px-6 py-4 font-semibold text-black transition hover:bg-lime-300 disabled:opacity-50"
       >
         {submitting

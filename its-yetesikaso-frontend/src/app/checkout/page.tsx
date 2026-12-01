@@ -5,14 +5,34 @@ import { useEffect, useState } from "react"
 
 import Navbar from "@/components/layout/navbar"
 
-import { checkoutCart, getMyCart, type Cart } from "@/lib/api/cart"
+
+import {
+  checkoutCart,
+  emptyDeliveryDetails,
+  getMyCart,
+  type Cart,
+  type DeliveryDetails,
+} from "@/lib/api/cart"
+
 import { initializePayment } from "@/lib/api/payments"
 
+import DeliveryDetailsForm, {
+  getDeliveryDetailsError,
+} from "@/components/checkout/delivery-details-form"
+
+
 export default function CheckoutPage() {
+
   const [cart, setCart] = useState<Cart | null>(null)
   const [loading, setLoading] = useState(true)
   const [processing, setProcessing] = useState(false)
   const [error, setError] = useState<string | null>(null)
+
+  const [deliveryDetails, setDeliveryDetails] =
+    useState<DeliveryDetails>({
+      ...emptyDeliveryDetails,
+    })
+
 
   useEffect(() => {
     async function loadCart() {
@@ -36,16 +56,33 @@ export default function CheckoutPage() {
     loadCart()
   }, [])
 
+
   async function handleCheckout() {
+    if (processing) {
+      return
+    }
+
+    const deliveryError = getDeliveryDetailsError(
+      deliveryDetails
+    )
+
+    if (deliveryError) {
+      setError(deliveryError)
+      return
+    }
+
     try {
       setProcessing(true)
       setError(null)
 
-      const checkoutResponse = await checkoutCart()
+      const checkoutResponse = await checkoutCart(
+        deliveryDetails
+      )
 
       const paymentResponse = await initializePayment(
         checkoutResponse.order.order_reference
       )
+
 
       window.location.href =
         paymentResponse.payment.authorization_url
@@ -132,10 +169,23 @@ export default function CheckoutPage() {
         </div>
       )}
 
+
+      {/* FAFAMESO PLUS DELIVERY INFORMATION */}
+      <div className="mt-8">
+        <DeliveryDetailsForm
+          value={deliveryDetails}
+          onChange={setDeliveryDetails}
+          disabled={processing}
+          idPrefix="checkout-delivery"
+        />
+      </div>
+
+      {/* ORDER SUMMARY */}
       <div className="mt-8 rounded-2xl border border-[var(--border)] bg-[var(--card)] p-6">
         <h2 className="text-lg font-semibold">
           Order Summary
         </h2>
+
 
         <div className="mt-5 divide-y divide-[var(--border)]">
           {cart.items.map((item) => (
@@ -166,6 +216,30 @@ export default function CheckoutPage() {
           <span className="text-xl font-semibold">
             GHS {cart.total_amount}
           </span>
+        </div>
+
+
+        <div className="mt-6 rounded-xl border border-orange-300/40 bg-orange-50 p-4 text-sm leading-6 text-slate-800 dark:bg-orange-950/20 dark:text-orange-100">
+          <p className="font-bold">
+            Fafameso Plus — Managed Delivery
+          </p>
+
+          <p className="mt-2">
+            Your payment covers the products only.
+            All Fafameso Plus orders are delivered through
+            Yetesikaso&apos;s authorised dispatch service.
+            Delivery is charged separately.
+          </p>
+
+          <p className="mt-2">
+            After your purchase, Yetesikaso will contact
+            you with the delivery quotation for your
+            agreement. You can pay the agreed delivery
+            fee through a Paystack payment link or by
+            MoMo on delivery. Dispatch will be arranged
+            after the quotation and payment method are
+            confirmed.
+          </p>
         </div>
 
         <button

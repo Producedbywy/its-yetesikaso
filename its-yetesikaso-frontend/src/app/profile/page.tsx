@@ -159,6 +159,7 @@ export default function ProfilePage() {
     }
   }
 
+
   async function handleUpgrade(
     role: "employer"
   ) {
@@ -465,6 +466,7 @@ export default function ProfilePage() {
   )}
 </div>
 
+
                     {/* EMPLOYER GHANA CARD APPLICATION FORM */}
                     {applicationRole === "employer" && (
                       <div className="mt-6 rounded-2xl border border-[var(--border)] bg-[var(--card)] p-6">
@@ -473,14 +475,13 @@ export default function ProfilePage() {
                         </h3>
 
                         <p className="mt-2 text-sm text-[var(--muted)]">
-                          Applying for a {applicationRole} account. Enter
-                          your details exactly as they appear on your Ghana
+                          Applying for an employer account. Enter your
+                          details exactly as they appear on your Ghana
                           Card. Your information will only be used for
                           verification.
                         </p>
 
                         <div className="mt-5 space-y-5">
-
                           <div>
                             <label
                               htmlFor="ghana_card_name"
@@ -534,16 +535,16 @@ export default function ProfilePage() {
                           <div className="flex flex-wrap gap-3">
                             <button
                               type="button"
-                              onClick={() => handleUpgrade(applicationRole)}
+                              onClick={() => handleUpgrade("employer")}
                               disabled={
-  upgrading !== null ||
-  !ghanaCardForm.ghana_card_name.trim() ||
-  !ghanaCardForm.ghana_card_number.trim() ||
-  !form.display_name.trim()
-}
+                                upgrading !== null ||
+                                !ghanaCardForm.ghana_card_name.trim() ||
+                                !ghanaCardForm.ghana_card_number.trim() ||
+                                !form.display_name.trim()
+                              }
                               className="rounded-xl bg-lime-400 px-6 py-3 font-medium text-black transition hover:bg-lime-300 disabled:cursor-not-allowed disabled:opacity-50"
                             >
-                              {upgrading === applicationRole
+                              {upgrading === "employer"
                                 ? "Submitting Application..."
                                 : "Submit Application"}
                             </button>
@@ -563,8 +564,8 @@ export default function ProfilePage() {
                   </div>
                 )}
 
-
                 {/* PROFILE STATUS */}
+
                 <div className="mb-8 flex flex-wrap gap-3">
                   <span
                     className={

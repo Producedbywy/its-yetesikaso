@@ -76,6 +76,25 @@ export async function clearCart(): Promise<{ message: string }> {
   })
 }
 
+
+export type DeliveryDetails = {
+  delivery_recipient_name: string
+  delivery_phone: string
+  delivery_region: string
+  delivery_city: string
+  delivery_address: string
+  delivery_instructions: string
+}
+
+export const emptyDeliveryDetails: DeliveryDetails = {
+  delivery_recipient_name: "",
+  delivery_phone: "",
+  delivery_region: "",
+  delivery_city: "",
+  delivery_address: "",
+  delivery_instructions: "",
+}
+
 export type CheckoutResponse = {
   message: string
   order: {
@@ -88,22 +107,26 @@ export type CheckoutResponse = {
   }
 }
 
-export async function checkoutCart(): Promise<CheckoutResponse> {
+export async function checkoutCart(
+  deliveryDetails: DeliveryDetails
+): Promise<CheckoutResponse> {
   return apiClient<CheckoutResponse>("/cart/checkout/", {
     method: "POST",
+    body: JSON.stringify(deliveryDetails),
   })
 }
 
-
 export async function buyNow(
   listingId: number,
-  quantity: number
+  quantity: number,
+  deliveryDetails: DeliveryDetails
 ): Promise<CheckoutResponse> {
   return apiClient<CheckoutResponse>("/buy-now/", {
     method: "POST",
     body: JSON.stringify({
       listing_id: listingId,
       quantity,
+      ...deliveryDetails,
     }),
   })
 }

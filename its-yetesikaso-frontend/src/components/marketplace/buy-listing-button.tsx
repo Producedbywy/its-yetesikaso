@@ -3,10 +3,21 @@
 
 import { useEffect, useRef, useState } from "react"
 
-import { addToCart, buyNow } from "@/lib/api/cart"
+import {
+  addToCart,
+  buyNow,
+  emptyDeliveryDetails,
+  type DeliveryDetails,
+} from "@/lib/api/cart"
+
 import { initializePayment } from "@/lib/api/payments"
 import { getAccessToken } from "@/lib/auth/tokens"
+
 import ContactSellerButton from "@/components/marketplace/contact-seller-button"
+
+import DeliveryDetailsForm, {
+  getDeliveryDetailsError,
+} from "@/components/checkout/delivery-details-form"
 
 const PENDING_CART_KEY = "yetesikaso_pending_cart"
 const PENDING_BUY_KEY = "yetesikaso_pending_buy_now"
@@ -34,6 +45,13 @@ export default function BuyListingButton({
   const [hasPendingOrder, setHasPendingOrder] = useState(false)
   const [paymentNeedsAttention, setPaymentNeedsAttention] =
     useState(false)
+
+  const [showDeliveryForm, setShowDeliveryForm] = useState(false)
+
+  const [deliveryDetails, setDeliveryDetails] =
+    useState<DeliveryDetails>({
+      ...emptyDeliveryDetails,
+    })
 
   const restoringPendingRef = useRef(false)
   const busyRef = useRef(false)
@@ -189,6 +207,7 @@ export default function BuyListingButton({
     }
   }
 
+
   async function handleBuyNow() {
     if (busyRef.current || paymentNeedsAttention) {
       return
@@ -199,6 +218,30 @@ export default function BuyListingButton({
       return
     }
 
+    // Only collect delivery details when creating a new order.
+    // Existing pending orders should resume their payment flow.
+    const needsNewOrder =
+      !pendingOrderRef.current &&
+      !checkoutUrlRef.current
+
+    if (needsNewOrder) {
+      if (!showDeliveryForm) {
+        setError(null)
+        setMessage(null)
+        setShowDeliveryForm(true)
+        return
+      }
+
+      const deliveryError = getDeliveryDetailsError(
+        deliveryDetails
+      )
+
+      if (deliveryError) {
+        setError(deliveryError)
+        return
+      }
+    }
+
     busyRef.current = true
 
     try {
@@ -206,6 +249,7 @@ export default function BuyListingButton({
       setMessage(null)
       setError(null)
 
+      // Reuse an existing Paystack checkout URL.
       if (checkoutUrlRef.current) {
         window.location.assign(checkoutUrlRef.current)
         return
@@ -214,12 +258,17 @@ export default function BuyListingButton({
       let orderReference = pendingOrderRef.current
 
       if (!orderReference) {
-        const response = await buyNow(listingId, quantity)
+        const response = await buyNow(
+          listingId,
+          quantity,
+          deliveryDetails
+        )
 
         orderReference = response.order.order_reference
 
         pendingOrderRef.current = orderReference
         setHasPendingOrder(true)
+        setShowDeliveryForm(false)
       }
 
       const paymentResponse = await initializePayment(
@@ -255,6 +304,7 @@ export default function BuyListingButton({
 
         setHasPendingOrder(false)
         setPaymentNeedsAttention(false)
+        setShowDeliveryForm(false)
 
         setError(
           "Your previous order has expired. Select Buy Now again to start a new purchase."
@@ -267,6 +317,7 @@ export default function BuyListingButton({
       setLoading(false)
     }
   }
+
 
   function continueToAuth(destination: "login" | "register") {
     const key =
@@ -390,6 +441,61 @@ export default function BuyListingButton({
         <p role="alert" className="mt-3 text-sm text-red-600">
           {error}
         </p>
+      )}
+
+
+      {/* BUY NOW DELIVERY INFORMATION */}
+      {showDeliveryForm && !hasPendingOrder && (
+        <div
+          className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 px-4 py-5"
+          role="dialog"
+          aria-modal="true"
+          aria-label="Fafameso Plus delivery information"
+        >
+          <div className="max-h-[90vh] w-full max-w-2xl overflow-y-auto rounded-2xl bg-[var(--background)] p-4 text-[var(--foreground)] shadow-xl sm:p-6">
+
+            <DeliveryDetailsForm
+              value={deliveryDetails}
+              onChange={setDeliveryDetails}
+              disabled={loading}
+              idPrefix="buy-now-delivery"
+            />
+
+            {error && (
+              <p
+                role="alert"
+                className="mt-4 text-sm text-red-600"
+              >
+                {error}
+              </p>
+            )}
+
+            <div className="mt-6 flex flex-col-reverse gap-3 sm:flex-row sm:justify-end">
+              <button
+                type="button"
+                onClick={() => {
+                  setShowDeliveryForm(false)
+                  setError(null)
+                }}
+                disabled={loading}
+                className="rounded-xl border border-[var(--border)] px-6 py-3 font-semibold transition hover:bg-[var(--card)] disabled:cursor-not-allowed disabled:opacity-50"
+              >
+                Cancel
+              </button>
+
+              <button
+                type="button"
+                onClick={() => void handleBuyNow()}
+                disabled={loading}
+                className="rounded-xl bg-[#F58220] px-6 py-3 font-bold text-[#073A78] transition hover:bg-[#ff9c48] disabled:cursor-not-allowed disabled:opacity-50"
+              >
+                {loading
+                  ? "Processing..."
+                  : "Continue to Payment"}
+              </button>
+            </div>
+          </div>
+        </div>
       )}
 
       {showLoginPrompt && (

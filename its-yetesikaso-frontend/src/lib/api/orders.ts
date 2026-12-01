@@ -18,12 +18,36 @@ export type OrderItem = {
   has_review: boolean
 }
 
+
+export type OrderDelivery = {
+  delivery_fee: string | null
+  quotation_status: string
+  payment_method: string
+  payment_status: string
+  dispatch_status: string
+  quoted_at: string | null
+  accepted_at: string | null
+  payment_confirmed_at: string | null
+  rescheduled_at: string | null
+  paystack_delivery_url: string
+}
+
 export type Order = {
   id: number
   order_reference: string
   total_amount: string
   payment_status: string
   fulfilment_status: string
+  delivery: OrderDelivery | null
+
+  // Fafameso Plus delivery information
+  delivery_recipient_name: string
+  delivery_phone: string
+  delivery_region: string
+  delivery_city: string
+  delivery_address: string
+  delivery_instructions: string
+
   created_at: string
   paid_at: string | null
   completed_at: string | null
@@ -31,6 +55,7 @@ export type Order = {
   expires_at: string | null
   items: OrderItem[]
 }
+
 
 export type OrderResponse = {
   order: Order
@@ -94,5 +119,30 @@ export async function createOrderItemReview(
         comment,
       }),
     }
+  )
+}
+
+
+export async function startDeliveryPayment(
+  orderReference: string
+): Promise<{ authorization_url: string }> {
+  return apiClient<{ authorization_url: string }>(
+    `/orders/${encodeURIComponent(orderReference)}/delivery-payment/start/`,
+    { method: "POST" }
+  )
+}
+
+export async function verifyDeliveryPayment(
+  orderReference: string
+): Promise<{
+  message: string
+  payment_status: string
+}> {
+  return apiClient<{
+    message: string
+    payment_status: string
+  }>(
+    `/orders/${encodeURIComponent(orderReference)}/delivery-payment/verify/`,
+    { method: "POST" }
   )
 }

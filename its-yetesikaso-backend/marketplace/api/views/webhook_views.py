@@ -2,6 +2,8 @@ import hashlib
 import hmac
 import json
 
+import httpx
+
 from django.conf import settings
 from django.views.decorators.csrf import csrf_exempt
 
@@ -13,7 +15,12 @@ from marketplace.api.views.payment_views import (
     PaymentCompletionError,
     _complete_successful_payment,
 )
-from marketplace.models import Payment
+
+from marketplace.api.views.delivery_payment_views import (
+    verify_delivery_paystack,
+)
+from marketplace.models import DeliveryArrangement, Payment
+
 
 
 @csrf_exempt
@@ -94,6 +101,63 @@ def paystack_webhook(request):
     )
 
     if not payment:
+        # Check whether this is a separate
+        # Fafameso Plus delivery payment.
+        arrangement = (
+            DeliveryArrangement.objects
+            .filter(
+                paystack_delivery_reference=reference,
+            )
+            .select_related("order")
+            .first()
+        )
+
+        if arrangement is not None:
+            try:
+                verified = verify_delivery_paystack(
+                    arrangement.pk
+                )
+            except httpx.HTTPError:
+                return Response(
+                    {
+                        "error":
+                            "Delivery payment verification "
+                            "is temporarily unavailable."
+                    },
+                    status=status.HTTP_503_SERVICE_UNAVAILABLE,
+                )
+            except ValueError:
+                return Response(
+                    {
+                        "error":
+                            "Delivery payment verification failed."
+                    },
+                    status=status.HTTP_400_BAD_REQUEST,
+                )
+
+            if not verified:
+                return Response(
+                    {
+                        "error":
+                            "Delivery payment has not yet "
+                            "been confirmed by Paystack."
+                    },
+                    status=status.HTTP_503_SERVICE_UNAVAILABLE,
+                )
+
+            return Response(
+                {
+                    "message":
+                        "Delivery payment verified successfully",
+                    "reference": reference,
+                    "order_reference":
+                        arrangement.order.order_reference,
+                },
+                status=status.HTTP_200_OK,
+            )
+
+        # Preserve the existing behaviour for
+        # unknown product or delivery references.
         return Response(
             {
                 "message": "Payment reference not found",

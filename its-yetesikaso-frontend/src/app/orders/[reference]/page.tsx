@@ -10,9 +10,12 @@ import Container from "@/components/layout/container"
 import {
   confirmDelivery,
   getOrder,
+  createOrderItemReview,
+  startDeliveryPayment,
+  verifyDeliveryPayment,
   type Order,
 } from "@/lib/api/orders"
-import { createOrderItemReview } from "@/lib/api/orders"
+
 
 function formatAmount(amount: string) {
   return `GHS ${Number(amount).toLocaleString("en-GH", {
@@ -107,6 +110,12 @@ export default function OrderDetailPage() {
   const [reviewError, setReviewError] =
     useState<string | null>(null)
 
+  const [deliveryProcessing, setDeliveryProcessing] =
+    useState(false)
+
+  const [deliveryError, setDeliveryError] =
+    useState<string | null>(null)
+
   async function loadOrder() {
     if (!reference) {
       setError("Order reference is missing")
@@ -126,12 +135,57 @@ export default function OrderDetailPage() {
           ? err.message
           : "Unable to load order"
       )
+
     } finally {
       setLoading(false)
     }
   }
 
+  async function handleDeliveryPayment() {
+    if (!order || deliveryProcessing) return
+
+    try {
+      setDeliveryProcessing(true)
+      setDeliveryError(null)
+
+      const result = await startDeliveryPayment(
+        order.order_reference
+      )
+
+      window.location.assign(result.authorization_url)
+    } catch (err: unknown) {
+      setDeliveryError(
+        err instanceof Error
+          ? err.message
+          : "Unable to open delivery payment."
+      )
+    } finally {
+      setDeliveryProcessing(false)
+    }
+  }
+
+  async function handleVerifyDeliveryPayment() {
+    if (!order || deliveryProcessing) return
+
+    try {
+      setDeliveryProcessing(true)
+      setDeliveryError(null)
+
+      await verifyDeliveryPayment(order.order_reference)
+      await loadOrder()
+    } catch (err: unknown) {
+      setDeliveryError(
+        err instanceof Error
+          ? err.message
+          : "Unable to verify delivery payment."
+      )
+    } finally {
+      setDeliveryProcessing(false)
+    }
+  }
+
   useEffect(() => {
+
     let cancelled = false
 
     async function loadInitialOrder() {
@@ -404,8 +458,13 @@ export default function OrderDetailPage() {
                           </p>
                         )}
 
-                        {item.fulfilment_status ===
-                          "dispatched" && (
+
+                        {item.fulfilment_status === "dispatched" &&
+                          (!order.delivery ||
+                            (order.delivery.dispatch_status === "dispatched" &&
+                              order.delivery.payment_status === "paid" &&
+                              order.delivery.payment_confirmed_at !== null)) && (
+
                           <div className="mt-4">
                             <button
                               type="button"
@@ -649,11 +708,208 @@ export default function OrderDetailPage() {
                     </span>
                   </div>
 
+
+                  {/* FAFAMESO PLUS DELIVERY INFORMATION */}
+                  {order.delivery_recipient_name?.trim() && (
+                    <div className="mt-6 border-t border-[var(--border)] pt-6">
+                      <h3 className="text-lg font-semibold">
+                        Delivery Information
+                      </h3>
+
+                      <p className="mt-2 text-sm leading-6 text-[var(--muted-foreground)]">
+                        Yetesikaso coordinates delivery
+                        arrangements following successful
+                        payment.
+                      </p>
+
+                      <dl className="mt-5 space-y-4 text-sm">
+                        <div>
+                          <dt className="text-[var(--muted-foreground)]">
+                            Recipient
+                          </dt>
+                          <dd className="mt-1 font-medium">
+                            {order.delivery_recipient_name}
+                          </dd>
+                        </div>
+
+                        <div>
+                          <dt className="text-[var(--muted-foreground)]">
+                            Contact Phone
+                          </dt>
+                          <dd className="mt-1 font-medium">
+                            {order.delivery_phone}
+                          </dd>
+                        </div>
+
+                        <div>
+                          <dt className="text-[var(--muted-foreground)]">
+                            Region
+                          </dt>
+                          <dd className="mt-1 font-medium">
+                            {order.delivery_region}
+                          </dd>
+                        </div>
+
+                        <div>
+                          <dt className="text-[var(--muted-foreground)]">
+                            City / Town
+                          </dt>
+                          <dd className="mt-1 font-medium">
+                            {order.delivery_city}
+                          </dd>
+                        </div>
+
+                        <div>
+                          <dt className="text-[var(--muted-foreground)]">
+                            Delivery Address
+                          </dt>
+                          <dd className="mt-1 whitespace-pre-wrap break-words font-medium">
+                            {order.delivery_address}
+                          </dd>
+                        </div>
+
+                        {order.delivery_instructions?.trim() && (
+                          <div>
+                            <dt className="text-[var(--muted-foreground)]">
+                              Additional Instructions
+                            </dt>
+                            <dd className="mt-1 whitespace-pre-wrap break-words font-medium">
+                              {order.delivery_instructions}
+                            </dd>
+                          </div>
+                        )}
+                      </dl>
+                    </div>
+                  )}
+
+
+                  {/* FAFAMESO PLUS DELIVERY PROGRESS */}
+                  {order.delivery && (
+                    <div className="mt-6 border-t border-[var(--border)] pt-6">
+                      <h3 className="text-lg font-semibold">
+                        Fafameso Plus Delivery
+                      </h3>
+
+                      <p className="mt-3 text-sm text-[var(--muted-foreground)]">
+                        {order.delivery.dispatch_status ===
+                        "rescheduling"
+                          ? "Your delivery is being rescheduled. Yetesikaso will arrange a replacement rider and update you."
+                          : order.delivery.dispatch_status ===
+                              "completed"
+                            ? "Your delivery has been completed."
+                            : order.delivery.dispatch_status ===
+                                "dispatched"
+                              ? "Your order has been dispatched."
+                              : order.delivery.quotation_status ===
+                                  "awaiting_quote"
+                                ? "Yetesikaso is arranging a rider and preparing your delivery quotation."
+                                : order.delivery.quotation_status ===
+                                    "quoted"
+                                  ? "Your delivery quotation is being confirmed with you."
+                                  : "Your delivery quotation has been accepted. Yetesikaso is preparing dispatch."}
+                      </p>
+
+                      <dl className="mt-5 space-y-3 text-sm">
+                        <div className="flex justify-between gap-3">
+                          <dt className="text-[var(--muted-foreground)]">
+                            Delivery fee
+                          </dt>
+                          <dd className="font-semibold">
+                            {order.delivery.delivery_fee
+                              ? formatAmount(
+                                  order.delivery.delivery_fee
+                                )
+                              : "Awaiting quotation"}
+                          </dd>
+                        </div>
+
+                        <div className="flex justify-between gap-3">
+                          <dt className="text-[var(--muted-foreground)]">
+                            Payment method
+                          </dt>
+                          <dd className="text-right font-medium">
+                            {order.delivery.payment_method ===
+                            "momo_on_delivery"
+                              ? "MoMo on delivery"
+                              : order.delivery.payment_method ===
+                                  "paystack_link"
+                                ? "Paystack payment link"
+                                : "Not yet confirmed"}
+                          </dd>
+                        </div>
+
+                        <div className="flex justify-between gap-3">
+                          <dt className="text-[var(--muted-foreground)]">
+                            Delivery payment
+                          </dt>
+                          <dd className="font-medium">
+                            {order.delivery.payment_status ===
+                            "paid"
+                              ? "Paid"
+                              : "Not yet paid"}
+                          </dd>
+                        </div>
+                      </dl>
+
+                      {order.delivery.quotation_status ===
+                        "accepted" &&
+                        order.delivery.payment_method ===
+                          "paystack_link" &&
+                        order.delivery.payment_status !==
+                          "paid" && (
+                          <div className="mt-5 space-y-3">
+                            <button
+                              type="button"
+                              onClick={() =>
+                                void handleDeliveryPayment()
+                              }
+                              disabled={deliveryProcessing}
+                              className="w-full rounded-xl bg-[#F58220] px-4 py-3 text-sm font-bold text-[#073A78] disabled:opacity-50"
+                            >
+                              Pay Delivery Fee
+                            </button>
+
+                            <button
+                              type="button"
+                              onClick={() =>
+                                void handleVerifyDeliveryPayment()
+                              }
+                              disabled={deliveryProcessing}
+                              className="w-full rounded-xl border border-[var(--border)] px-4 py-3 text-sm font-semibold disabled:opacity-50"
+                            >
+                              I've Paid — Verify Payment
+                            </button>
+                          </div>
+                        )}
+
+                      {order.delivery.payment_method ===
+                        "momo_on_delivery" &&
+                        order.delivery.payment_status !==
+                          "paid" && (
+                          <p className="mt-4 text-sm text-[var(--muted-foreground)]">
+                            Pay the agreed delivery fee by MoMo
+                            at handover using Yetesikaso's
+                            authorised payment details.
+                          </p>
+                        )}
+
+                      {deliveryError && (
+                        <p
+                          role="alert"
+                          className="mt-4 text-sm text-red-600"
+                        >
+                          {deliveryError}
+                        </p>
+                      )}
+                    </div>
+                  )}
+
                   {order.paid_at && (
                     <p className="mt-4 text-sm text-[var(--muted-foreground)]">
                       Paid {formatDate(order.paid_at)}
                     </p>
                   )}
+
 
                   {order.completed_at && (
                     <p className="mt-1 text-sm text-[var(--muted-foreground)]">

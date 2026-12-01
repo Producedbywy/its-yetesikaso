@@ -469,22 +469,35 @@ export default function AccountRegistrationFlow({
                           className="mt-1 h-4 w-4 accent-lime-500"
                         />
 
-                        <span className="text-sm leading-6 text-[var(--muted)]">
-                          I agree to the Yetesikaso{" "}
-                          <Link
-                            href="/terms"
-                            className="font-semibold text-[var(--foreground)] underline"
-                          >
-                            Terms of Service
-                          </Link>{" "}
-                          and acknowledge the{" "}
-                          <Link
-                            href="/privacy"
-                            className="font-semibold text-[var(--foreground)] underline"
-                          >
-                            Privacy Policy
-                          </Link>.
-                        </span>
+
+<span className="text-sm leading-6 text-[var(--muted)]">
+  I agree to the Yetesikaso{" "}
+  <Link
+    href="/terms"
+    className="font-semibold text-[var(--foreground)] underline"
+  >
+    Terms of Service
+  </Link>
+  {registrationIntent !== "buyer" && (
+    <>
+      {" "}and the{" "}
+      <Link
+        href="/seller-terms"
+        className="font-semibold text-[var(--foreground)] underline"
+      >
+        Seller Terms and Conditions
+      </Link>
+    </>
+  )}
+  {" "}and acknowledge the{" "}
+  <Link
+    href="/privacy"
+    className="font-semibold text-[var(--foreground)] underline"
+  >
+    Privacy Policy
+  </Link>.
+</span>
+
                       </label>
 
                       {error && (

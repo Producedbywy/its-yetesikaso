@@ -5,7 +5,9 @@ from django.db import transaction
 from django.utils import timezone
 
 from marketplace.api.views.fulfilment_views import update_order_fulfilment_status
-from marketplace.models import OrderItem
+
+from marketplace.models import DeliveryArrangement, OrderItem
+
 
 
 class Command(BaseCommand):
@@ -47,6 +49,15 @@ class Command(BaseCommand):
                     or locked_item.dispatched_at is None
                     or locked_item.dispatched_at > cutoff
                 ):
+                    continue
+
+                # Fafameso Plus deliveries must not be
+                # completed by the legacy five-day job.
+                # Completion requires verified delivery
+                # payment and buyer confirmation.
+                if DeliveryArrangement.objects.filter(
+                    order_id=locked_item.order_id,
+                ).exists():
                     continue
 
                 locked_item.fulfilment_status = "completed"

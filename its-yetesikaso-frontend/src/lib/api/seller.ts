@@ -214,6 +214,7 @@ export type SellerApplicationData = {
   bio: string
   ghana_card_name: string
   ghana_card_number: string
+  seller_terms_accepted?: boolean
 
   // Seller classification
   seller_type?: "individual" | "company"

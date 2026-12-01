@@ -67,13 +67,26 @@ class SellerProfile(models.Model):
         max_length=1000,
     )
 
+
     onboarding_completed = models.BooleanField(
         default=False,
+    )
+
+    seller_terms_accepted_at = models.DateTimeField(
+        null=True,
+        blank=True,
+    )
+
+    seller_terms_version = models.CharField(
+        max_length=50,
+        blank=True,
+        default="",
     )
 
     created_at = models.DateTimeField(
         auto_now_add=True,
     )
+
 
     updated_at = models.DateTimeField(
         auto_now=True,
@@ -593,15 +606,52 @@ class Order(models.Model):
         related_name="orders",
     )
 
+
     order_reference = models.CharField(
         max_length=100,
         unique=True,
+    )
+
+    # Fafameso Plus delivery information
+    delivery_recipient_name = models.CharField(
+        max_length=150,
+        blank=True,
+        default="",
+    )
+
+    delivery_phone = models.CharField(
+        max_length=30,
+        blank=True,
+        default="",
+    )
+
+    delivery_region = models.CharField(
+        max_length=100,
+        blank=True,
+        default="",
+    )
+
+    delivery_city = models.CharField(
+        max_length=100,
+        blank=True,
+        default="",
+    )
+
+    delivery_address = models.TextField(
+        blank=True,
+        default="",
+    )
+
+    delivery_instructions = models.TextField(
+        blank=True,
+        default="",
     )
 
     total_amount = models.DecimalField(
         max_digits=12,
         decimal_places=2,
     )
+
 
     payment_status = models.CharField(
         max_length=20,
@@ -909,7 +959,167 @@ class Payment(models.Model):
     def __str__(self):
         return self.reference
 
+
+class DeliveryArrangement(models.Model):
+    QUOTATION_STATUS_CHOICES = [
+        ("awaiting_quote", "Awaiting Quotation"),
+        ("quoted", "Quotation Provided"),
+        ("accepted", "Quotation Accepted"),
+    ]
+
+    PAYMENT_METHOD_CHOICES = [
+        ("momo_on_delivery", "MoMo on Delivery"),
+        ("paystack_link", "Paystack Payment Link"),
+    ]
+
+    PAYMENT_STATUS_CHOICES = [
+        ("unpaid", "Unpaid"),
+        ("paid", "Paid"),
+    ]
+
+    DISPATCH_STATUS_CHOICES = [
+        ("pending", "Pending"),
+        ("ready", "Ready for Dispatch"),
+        ("dispatched", "Dispatched"),
+        ("rescheduling", "Rescheduling Dispatch"),
+        ("completed", "Completed"),
+    ]
+
+    order = models.OneToOneField(
+        Order,
+        on_delete=models.PROTECT,
+        related_name="delivery_arrangement",
+    )
+
+    delivery_fee = models.DecimalField(
+        max_digits=12,
+        decimal_places=2,
+        null=True,
+        blank=True,
+    )
+
+    quotation_status = models.CharField(
+        max_length=30,
+        choices=QUOTATION_STATUS_CHOICES,
+        default="awaiting_quote",
+    )
+
+    quoted_at = models.DateTimeField(
+        null=True,
+        blank=True,
+    )
+
+    accepted_at = models.DateTimeField(
+        null=True,
+        blank=True,
+    )
+
+    acceptance_notes = models.TextField(
+        blank=True,
+        default="",
+    )
+
+    payment_method = models.CharField(
+        max_length=30,
+        choices=PAYMENT_METHOD_CHOICES,
+        blank=True,
+        default="",
+    )
+
+    payment_status = models.CharField(
+        max_length=20,
+        choices=PAYMENT_STATUS_CHOICES,
+        default="unpaid",
+    )
+
+    payment_confirmed_at = models.DateTimeField(
+        null=True,
+        blank=True,
+    )
+
+    dispatch_status = models.CharField(
+        max_length=30,
+        choices=DISPATCH_STATUS_CHOICES,
+        default="pending",
+    )
+
+    reschedule_notes = models.TextField(
+        blank=True,
+        default="",
+    )
+
+    rescheduled_at = models.DateTimeField(
+        null=True,
+        blank=True,
+    )
+
+    created_at = models.DateTimeField(
+        auto_now_add=True,
+    )
+
+
+    updated_at = models.DateTimeField(
+        auto_now=True,
+    )
+
+    # Separate Paystack transaction for delivery fees
+    paystack_delivery_reference = models.CharField(
+        max_length=150,
+        unique=True,
+        null=True,
+        blank=True,
+    )
+
+    paystack_delivery_url = models.URLField(
+        max_length=2048,
+        blank=True,
+        default="",
+    )
+
+    class Meta:
+        ordering = ["-created_at"]
+
+    def __str__(self):
+        return (
+            f"Delivery for {self.order.order_reference}"
+        )
+
+
+class DeliveryMoMoReceipt(models.Model):
+    arrangement = models.OneToOneField(
+        DeliveryArrangement,
+        on_delete=models.PROTECT,
+        related_name="momo_receipt",
+    )
+
+    transaction_reference = models.CharField(
+        max_length=120,
+        unique=True,
+    )
+
+    confirmed_amount = models.DecimalField(
+        max_digits=12,
+        decimal_places=2,
+    )
+
+    verified_by = models.ForeignKey(
+        User,
+        on_delete=models.PROTECT,
+    )
+
+    verified_at = models.DateTimeField(
+        auto_now_add=True,
+    )
+
+    def __str__(self):
+        return (
+            f"MoMo delivery payment: "
+            f"{self.arrangement.order.order_reference}"
+        )
+
+
 class Transaction(models.Model):
+
     STATUS_CHOICES = [
         ("pending", "Pending"),
         ("confirmed", "Confirmed"),

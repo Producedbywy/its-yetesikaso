@@ -431,9 +431,18 @@ def upgrade_profile(request):
             request.data.get("ghana_card_number", "")
         ).strip()
 
+
         errors = {}
 
+        if requested_role == "seller":
+            if request.data.get("seller_terms_accepted") is not True:
+                errors["seller_terms_accepted"] = (
+                    "You must accept the Seller Terms "
+                    "and Conditions to apply."
+                )
+
         # Seller classification
+
         seller_type = ""
         company_name = ""
         registration_number = ""
@@ -553,10 +562,16 @@ def upgrade_profile(request):
             seller_type if requested_role == "seller" else ""
         )
 
+
         profile.verification_status = "pending"
         profile.onboarding_completed = True
 
+        if requested_role == "seller":
+            profile.seller_terms_accepted_at = timezone.now()
+            profile.seller_terms_version = "2026-12-01"
+
         profile.save(
+
             update_fields=[
                 "display_name",
                 "phone",
@@ -564,9 +579,13 @@ def upgrade_profile(request):
                 "bio",
                 "role",
                 "seller_type",
+
                 "verification_status",
                 "onboarding_completed",
+                "seller_terms_accepted_at",
+                "seller_terms_version",
                 "updated_at",
+
             ]
         )
 

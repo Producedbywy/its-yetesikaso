@@ -456,3 +456,22 @@ urlpatterns = [
         name="submit-seller-enquiry",
     ),
 ]
+
+
+from marketplace.api.views.delivery_payment_views import (
+    start_delivery_payment,
+    verify_delivery_payment,
+)
+
+urlpatterns += [
+    path(
+        "orders/<str:order_reference>/delivery-payment/start/",
+        start_delivery_payment,
+        name="start-delivery-payment",
+    ),
+    path(
+        "orders/<str:order_reference>/delivery-payment/verify/",
+        verify_delivery_payment,
+        name="verify-delivery-payment",
+    ),
+]

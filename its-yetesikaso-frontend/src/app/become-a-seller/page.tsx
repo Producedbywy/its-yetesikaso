@@ -15,71 +15,88 @@ export const metadata: Metadata = {
     "Start selling on Yetesikaso. Apply to become a seller, complete verification and reach customers across Ghana.",
 }
 
+
 const sellingSteps = [
   {
     number: "1",
-    title: "Application",
+    title: "Registration",
     description:
-      "Create your account and tell us about your business, products or services.",
+      "Choose an Individual or Company Seller account and enter your registration details.",
     icon: "application",
   },
   {
     number: "2",
-    title: "Verification",
+    title: "Account Verification",
     description:
-      "Provide your seller information and Ghana Card details for identity review.",
+      "Verify your mobile number using an SMS code and confirm your email address.",
     icon: "verification",
   },
   {
     number: "3",
-    title: "Approval",
+    title: "Seller Onboarding",
     description:
-      "Our team reviews your application and confirms your seller status.",
-    icon: "approval",
-  },
-  {
-    number: "4",
-    title: "Onboarding",
-    description:
-      "Set up your seller profile and get familiar with your Seller Dashboard.",
+      "Complete your seller profile, provide Ghana Card details and add company information if applicable.",
     icon: "onboarding",
   },
   {
-    number: "5",
-    title: "Sales",
+    number: "4",
+    title: "Approval",
     description:
-      "Create your listings and make your products or services available to buyers.",
+      "Our team reviews your seller application and confirms whether your account is approved.",
+    icon: "approval",
+  },
+  {
+    number: "5",
+    title: "Start Selling",
+    description:
+      "Create listings and optionally request Fafameso Plus for eligible products.",
     icon: "sales",
   },
   {
     number: "6",
     title: "Growth",
     description:
-      "Manage your listings, connect with customers and grow your business.",
+      "Manage your listings, connect with buyers and grow your business across Ghana.",
     icon: "growth",
   },
 ]
+
 
 const faqs = [
   {
     question: "How do I start selling on Yetesikaso?",
     answer:
-      "Create an account, complete your seller application and submit your identity details for review. Once approved, you can access your Seller Dashboard and publish listings.",
+      "Choose an Individual or Company Seller account, complete your registration and verify your phone number and email address. Then complete your seller application. Once approved, you can create and publish listings.",
   },
   {
-    question: "What information is required to become a seller?",
+    question: "What is the difference between Individual and Company Seller accounts?",
     answer:
-      "You will need your seller display name, contact details, location, a short description of your business or selling activity, and your Ghana Card name and number.",
+      "Individual Seller accounts are for people selling their own products or services. Company Seller accounts are for registered businesses and require additional company information during onboarding.",
   },
   {
-    question: "How does seller verification work?",
+    question: "What information is required for seller verification?",
     answer:
-      "Your application is reviewed using the information you provide. You can check your verification status from your Profile page. If corrections are needed, you can update your information and resubmit.",
+      "You will need your contact details, seller profile information and Ghana Card details. Company Sellers must also provide their company name, registration number, business address and representative information.",
   },
   {
     question: "Can I sell before my application is approved?",
     answer:
-      "Seller publishing access is subject to approval. Once your account is approved, you can use the Seller Dashboard to create and manage listings.",
+      "Seller publishing access is subject to verification and approval. Once your application is approved, you can use your Seller Dashboard to create and manage listings.",
+  },
+  {
+    question: "What is Fafameso Plus?",
+    answer:
+      "Fafameso Plus is an optional Yetesikaso service that allows buyers to purchase approved listings through online checkout, with delivery coordinated by Yetesikaso.",
+  },
+  {
+    question: "How do I activate Fafameso Plus?",
+    answer:
+      "Once your seller account is verified, you can request Fafameso Plus when creating or editing a listing. Each request is reviewed by Yetesikaso before online purchasing becomes available for that listing.",
+  },
+  {
+    question: "Do I need a separate Fafameso Plus account?",
+    answer:
+      "No. Fafameso Plus is an optional service requested for individual listings. You can continue using standard listings without applying for Fafameso Plus.",
   },
 ]
 
@@ -237,6 +254,134 @@ export default function BecomeASellerPage() {
               ))}
             </div>
           </div>
+        </section>
+
+        {/* FAFAMESO PLUS FOR SELLERS */}
+        <section className="bg-[#073A78] py-16 text-white sm:py-20">
+          <Container>
+            <div className="grid items-center gap-12 lg:grid-cols-2 lg:gap-16">
+              <div>
+                <span className="inline-flex rounded-full border border-[#F58220]/50 bg-[#F58220]/15 px-4 py-2 text-xs font-bold uppercase tracking-[0.16em] text-[#ffb36b]">
+                  Optional Seller Service
+                </span>
+
+                <h2 className="mt-6 text-4xl font-bold leading-tight tracking-tight sm:text-5xl">
+                  Sell more conveniently with{" "}
+                  <span className="text-[#ffb36b]">
+                    Fafameso Plus.
+                  </span>
+                </h2>
+
+                <p className="mt-6 text-lg leading-8 text-blue-100">
+                  Give customers an easier way to buy your
+                  products through Yetesikaso, with online
+                  payments and coordinated delivery.
+                </p>
+
+                <p className="mt-4 leading-8 text-blue-100">
+                  Fafameso Plus is an optional service
+                  available for eligible listings. Once
+                  your seller account is verified, you can
+                  request Fafameso Plus when creating or
+                  editing a listing.
+                </p>
+
+                <p className="mt-4 leading-8 text-blue-100">
+                  Approved listings support online checkout
+                  through Paystack, with Yetesikaso
+                  coordinating delivery after payment.
+                </p>
+
+                <div className="mt-9 flex flex-wrap gap-4">
+                  <Link
+                    href="/fafameso-plus"
+                    className="inline-flex min-h-12 items-center justify-center rounded-xl bg-[#F58220] px-7 py-3 font-bold text-[#073A78] transition hover:bg-[#ff9b47]"
+                  >
+                    Discover Fafameso Plus
+                  </Link>
+
+                  <Link
+                    href="/register/seller"
+                    className="inline-flex min-h-12 items-center justify-center rounded-xl border border-white/50 px-7 py-3 font-bold text-white transition hover:bg-white/10"
+                  >
+                    Become a Seller
+                  </Link>
+                </div>
+              </div>
+
+              <div className="rounded-3xl border border-white/20 bg-white/10 p-6 sm:p-8">
+                <h3 className="text-2xl font-bold">
+                  How sellers get started
+                </h3>
+
+                <div className="mt-8 space-y-7">
+                  <div className="flex gap-5">
+                    <span className="flex h-12 w-12 shrink-0 items-center justify-center rounded-xl bg-[#F58220] text-lg font-bold text-[#073A78]">
+                      01
+                    </span>
+
+                    <div>
+                      <h4 className="font-bold">
+                        Become a verified seller
+                      </h4>
+                      <p className="mt-2 text-sm leading-7 text-blue-100">
+                        Register as an Individual or Company
+                        Seller and complete your identity
+                        verification.
+                      </p>
+                    </div>
+                  </div>
+
+                  <div className="flex gap-5">
+                    <span className="flex h-12 w-12 shrink-0 items-center justify-center rounded-xl bg-[#F58220] text-lg font-bold text-[#073A78]">
+                      02
+                    </span>
+
+                    <div>
+                      <h4 className="font-bold">
+                        Request Fafameso Plus
+                      </h4>
+                      <p className="mt-2 text-sm leading-7 text-blue-100">
+                        Choose the Fafameso Plus option
+                        when creating or editing an
+                        eligible listing.
+                      </p>
+                    </div>
+                  </div>
+
+                  <div className="flex gap-5">
+                    <span className="flex h-12 w-12 shrink-0 items-center justify-center rounded-xl bg-[#F58220] text-lg font-bold text-[#073A78]">
+                      03
+                    </span>
+
+                    <div>
+                      <h4 className="font-bold">
+                        Get approved
+                      </h4>
+                      <p className="mt-2 text-sm leading-7 text-blue-100">
+                        Yetesikaso reviews your request.
+                        Once approved, your listing
+                        becomes eligible for online
+                        purchases and coordinated delivery.
+                      </p>
+                    </div>
+                  </div>
+                </div>
+
+                <div className="mt-8 rounded-xl border border-white/20 bg-[#052C5A] p-5">
+                  <p className="text-sm font-semibold text-[#ffb36b]">
+                    No separate account required
+                  </p>
+
+                  <p className="mt-2 text-sm leading-7 text-blue-100">
+                    Fafameso Plus is requested per listing.
+                    You can continue publishing standard
+                    listings without using the service.
+                  </p>
+                </div>
+              </div>
+            </div>
+          </Container>
         </section>
 
         {/* FAQ */}

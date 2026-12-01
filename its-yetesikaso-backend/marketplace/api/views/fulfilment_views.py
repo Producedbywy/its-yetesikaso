@@ -6,7 +6,7 @@ from rest_framework.decorators import api_view, permission_classes
 from rest_framework.permissions import IsAuthenticated
 from rest_framework.response import Response
 
-from marketplace.models import OrderItem
+from marketplace.models import DeliveryArrangement, OrderItem
 
 
 def serialize_seller_order_item(order_item):
@@ -103,6 +103,26 @@ def dispatch_order_item(request, order_item_id):
             seller=request.user,
         )
 
+
+        # New Fafameso Plus orders use Yetesikaso-managed dispatch.
+        # Sellers cannot dispatch these orders directly.
+        # Historical orders without a delivery arrangement
+        # retain their existing fulfilment behaviour.
+        if DeliveryArrangement.objects.filter(
+            order_id=order_item.order_id,
+        ).exists():
+            return Response(
+                {
+                    "detail": (
+                        "Fafameso Plus delivery is managed by "
+                        "Yetesikaso. Dispatch will be arranged "
+                        "after the delivery quotation and payment "
+                        "method have been confirmed."
+                    )
+                },
+                status=403,
+            )
+
         if order_item.order.payment_status != "paid":
             return Response(
                 {
@@ -183,6 +203,48 @@ def confirm_delivery(request, order_item_id):
                 status=400,
             )
 
+
+        arrangement = (
+            DeliveryArrangement.objects
+            .select_for_update()
+            .filter(order_id=order_item.order_id)
+            .first()
+        )
+
+        if arrangement is not None:
+            if arrangement.dispatch_status == "rescheduling":
+                return Response(
+                    {
+                        "detail":
+                            "Delivery is being rescheduled. "
+                            "Please wait for replacement dispatch."
+                    },
+                    status=400,
+                )
+
+            if arrangement.dispatch_status != "dispatched":
+                return Response(
+                    {
+                        "detail":
+                            "This delivery has not been confirmed "
+                            "as dispatched by Yetesikaso."
+                    },
+                    status=400,
+                )
+
+            if (
+                arrangement.payment_status != "paid"
+                or arrangement.payment_confirmed_at is None
+            ):
+                return Response(
+                    {
+                        "detail":
+                            "The delivery payment must be verified "
+                            "before confirming receipt."
+                    },
+                    status=400,
+                )
+
         order_item.fulfilment_status = "completed"
         order_item.completed_at = timezone.now()
         order_item.save(
@@ -193,6 +255,23 @@ def confirm_delivery(request, order_item_id):
         )
 
         update_order_fulfilment_status(order_item.order)
+
+        if (
+            arrangement is not None
+            and not OrderItem.objects.filter(
+                order_id=order_item.order_id,
+            ).exclude(
+                fulfilment_status="completed",
+            ).exists()
+        ):
+            arrangement.dispatch_status = "completed"
+            arrangement.save(
+                update_fields=[
+                    "dispatch_status",
+                    "updated_at",
+                ]
+            )
+
 
     return Response({
         "order_item": serialize_seller_order_item(order_item),

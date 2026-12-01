@@ -7,19 +7,59 @@ from django.db.models import Sum
 from django.shortcuts import get_object_or_404
 from django.utils import timezone
 
-from rest_framework import status
+from rest_framework import serializers, status
 from rest_framework.decorators import api_view, permission_classes
 from rest_framework.permissions import IsAuthenticated
 from rest_framework.response import Response
 
+
 from marketplace.models import (
     Cart,
     CartItem,
+    DeliveryArrangement,
     InventoryReservation,
     Listing,
     Order,
     OrderItem,
 )
+
+
+class DeliveryDetailsSerializer(serializers.Serializer):
+    delivery_recipient_name = serializers.CharField(
+        max_length=150,
+    )
+    delivery_phone = serializers.CharField(
+        max_length=30,
+    )
+    delivery_region = serializers.CharField(
+        max_length=100,
+    )
+    delivery_city = serializers.CharField(
+        max_length=100,
+    )
+    delivery_address = serializers.CharField(
+        max_length=1000,
+    )
+    delivery_instructions = serializers.CharField(
+        max_length=1000,
+        required=False,
+        allow_blank=True,
+        default="",
+    )
+
+    def validate_delivery_phone(self, value):
+        digits = "".join(
+            character
+            for character in value
+            if character.isdigit()
+        )
+
+        if not 9 <= len(digits) <= 15:
+            raise serializers.ValidationError(
+                "Enter a valid contact phone number."
+            )
+
+        return value
 
 
 def get_or_create_cart(user):
@@ -320,10 +360,27 @@ def clear_cart(request):
 
 @api_view(["POST"])
 @permission_classes([IsAuthenticated])
+
 def checkout_cart(request):
+    delivery_serializer = DeliveryDetailsSerializer(
+        data=request.data,
+    )
+
+    if not delivery_serializer.is_valid():
+        return Response(
+            {
+                "error": "Please provide valid delivery details.",
+                "fields": delivery_serializer.errors,
+            },
+            status=status.HTTP_400_BAD_REQUEST,
+        )
+
+    delivery_details = delivery_serializer.validated_data
+
     cart = get_or_create_cart(request.user)
 
     with transaction.atomic():
+
         cart_items = list(
             CartItem.objects
             .select_for_update()
@@ -461,16 +518,24 @@ def checkout_cart(request):
             f"{uuid4().hex[:8].upper()}"
         )
 
+
+
         order = Order.objects.create(
             buyer=request.user,
             order_reference=order_reference,
+            **delivery_details,
             total_amount=Decimal("0.00"),
             payment_status="unpaid",
             fulfilment_status="awaiting_payment",
             expires_at=expires_at,
         )
 
+        DeliveryArrangement.objects.create(
+            order=order,
+        )
+
         total_amount = Decimal("0.00")
+
 
         for cart_item in cart_items:
             listing = listings[cart_item.listing_id]
@@ -548,13 +613,30 @@ def buy_now(request):
             status=status.HTTP_400_BAD_REQUEST,
         )
 
+
     if listing_id < 1 or quantity < 1:
         return Response(
             {"error": "Listing ID and quantity must be at least 1"},
             status=status.HTTP_400_BAD_REQUEST,
         )
 
+    delivery_serializer = DeliveryDetailsSerializer(
+        data=request.data,
+    )
+
+    if not delivery_serializer.is_valid():
+        return Response(
+            {
+                "error": "Please provide valid delivery details.",
+                "fields": delivery_serializer.errors,
+            },
+            status=status.HTTP_400_BAD_REQUEST,
+        )
+
+    delivery_details = delivery_serializer.validated_data
+
     with transaction.atomic():
+
         listing = get_object_or_404(
             Listing.objects
             .select_for_update()
@@ -625,16 +707,24 @@ def buy_now(request):
 
         total_amount = Decimal(listing.price) * quantity
 
+
+
         order = Order.objects.create(
             buyer=request.user,
             order_reference=order_reference,
+            **delivery_details,
             total_amount=total_amount,
             payment_status="unpaid",
             fulfilment_status="awaiting_payment",
             expires_at=expires_at,
         )
 
+        DeliveryArrangement.objects.create(
+            order=order,
+        )
+
         order_item = OrderItem.objects.create(
+
             order=order,
             listing=listing,
             seller=listing.owner,
